@@ -13,28 +13,38 @@ class ConnectivityBanner extends ConsumerWidget {
 
     return onlineAsync.when(
       data: (isOnline) {
-        if (isOnline) return const SizedBox.shrink();
-
-        return Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          color: AppColors.offlineAmber.withValues(alpha: 0.2),
-          child: const Row(
-            children: [
-              Icon(Icons.cloud_off, color: AppColors.offlineAmber, size: 20),
-              SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  'OFFLINE — Records saved locally and will auto-sync',
-                  style: TextStyle(
-                    color: AppColors.offlineAmber,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 13,
+        return AnimatedSwitcher(
+          duration: const Duration(milliseconds: 200),
+          transitionBuilder: (child, animation) => SizeTransition(
+            sizeFactor: animation,
+            axisAlignment: -1,
+            child: child,
+          ),
+          child: isOnline
+              ? const SizedBox.shrink(key: ValueKey('online'))
+              : Container(
+                  key: const ValueKey('offline'),
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                  color: AppColors.offlineAmber,
+                  child: const Row(
+                    children: [
+                      Icon(Icons.cloud_off_rounded, color: Colors.white, size: 18),
+                      SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'OFFLINE — SAVED LOCALLY, WILL AUTO-SYNC',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 12,
+                            letterSpacing: 0.3,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              ),
-            ],
-          ),
         );
       },
       loading: () => const SizedBox.shrink(),
@@ -52,36 +62,41 @@ class PendingSyncBadge extends ConsumerWidget {
 
     return pendingAsync.when(
       data: (pending) {
-        if (pending.isEmpty) return const SizedBox.shrink();
-
-        return Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          decoration: BoxDecoration(
-            color: AppColors.offlineAmber.withValues(alpha: 0.15),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: AppColors.offlineAmber.withValues(alpha: 0.5)),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.sync, size: 16, color: AppColors.offlineAmber),
-              const SizedBox(width: 6),
-              Text(
-                '${pending.length} pending',
-                style: const TextStyle(
-                  color: AppColors.offlineAmber,
-                  fontWeight: FontWeight.w600,
-                  fontSize: 13,
+        return AnimatedSwitcher(
+          duration: const Duration(milliseconds: 200),
+          child: pending.isEmpty
+              ? const SizedBox.shrink(key: ValueKey('empty'))
+              : Container(
+                  key: ValueKey('pending-${pending.length}'),
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(color: Colors.white.withValues(alpha: 0.5)),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.sync_rounded, size: 14, color: Colors.white),
+                      const SizedBox(width: 5),
+                      Text(
+                        '${pending.length} PENDING',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 11,
+                          letterSpacing: 0.2,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
-          ),
         );
       },
       loading: () => const SizedBox(
-        width: 20,
-        height: 20,
-        child: CircularProgressIndicator(strokeWidth: 2),
+        width: 18,
+        height: 18,
+        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
       ),
       error: (_, _) => const SizedBox.shrink(),
     );

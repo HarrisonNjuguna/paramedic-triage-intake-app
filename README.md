@@ -1,89 +1,51 @@
 # Paramedic Triage Intake App
 
-Offline-first Flutter application for emergency medical field paramedics. Logs critical patient triage data instantly with guaranteed local persistence and automatic background sync when connectivity is restored.
+A Flutter app for logging patient triage records in the field. Built for the scenario where a paramedic needs to enter a patient's condition and priority level *right now*, regardless of whether their phone has signal.
 
-## Architecture
+The core idea: submissions never fail because of the network. Everything gets written to disk first, and syncing to the server happens quietly in the background whenever a connection is available.
+
+## How the offline flow actually works
+
+1. Paramedic fills out the form and hits submit.
+2. The record is saved to Hive immediately, before anything touches the network. This happens whether you're online or not it's the same code path either way.
+3. If there's a connection, the sync service kicks off a background push right away and the UI shows a "synced" confirmation once it lands.
+4. If there's no connection, the user just sees "saved locally, will sync later" no error dialogs, no retry buttons, nothing blocking them from moving to the next patient.
+5. A connectivity listener sits in the background the whole time. The instant the phone picks up signal again, it drains whatever's sitting in the local queue and pushes it up, oldest first.
+6. If the app gets backgrounded and reopened, it catches the resume event and triggers a sync check too, in case connectivity changed while the app was minimized and the stream missed it.
+
+## Mocking the backend
+
+There's no real server for this `POST /api/v1/triage` is faked in `MockTriageRemoteDataSource`. It waits 2 seconds to simulate a real network round-trip, then randomly throws about 30% of the time to simulate flaky field conditions. That's the mechanism that actually proves the sync queue and retry logic work, since I don't have a live endpoint to test against.
+
+## Project layout
 
 ```
-┌─────────────────────────────────────────────────────────────┐
-│                    Presentation Layer                        │
-│  TriageFormScreen · Riverpod Providers · Validators        │
-└─────────────────────────┬───────────────────────────────────┘
-                          │
-┌─────────────────────────▼───────────────────────────────────┐
-│                     Domain Layer                             │
-│  TriageRecord · TriageRepository (interface) · Models        │
-└─────────────────────────┬───────────────────────────────────┘
-                          │
-┌─────────────────────────▼───────────────────────────────────┐
-│                      Data Layer                              │
-│  Hive (local) · Mock API (remote) · SyncService · Connectivity│
-└─────────────────────────────────────────────────────────────┘
+lib/
+  core/            theme + constants
+  domain/          TriageRecord model, repository interfaces
+  data/            Hive data source, mock remote API, sync worker, connectivity service
+  presentation/    the form screen, Riverpod providers, validators
 ```
 
-### Offline-First Flow
+## Form fields
 
-1. **Submit** — Form data is **always** persisted to Hive first (write-ahead log pattern).
-2. **Online** — `SyncService` drains the outbox in the background (non-blocking UI).
-3. **Offline** — User sees confirmation: *"Saved locally — will sync when connection is restored"*. No error screen.
-4. **Reconnect** — `connectivity_plus` listener triggers automatic batch upload.
-5. **App Resume** — `WidgetsBindingObserver` re-triggers sync on foreground.
+- **Patient Name** — required, 2+ characters
+- **Condition Description** — required, 5+ characters (enough to force at least a real description, not just "hurt")
+- **Priority Level** — 1 to 5, has to be picked, no default. 1 and 2 trigger a red/orange hazard banner since those are the life-threatening cases that shouldn't get lost in a list
+- **Status** — Pending or In-Transit
 
-### Mock API
-
-`MockTriageRemoteDataSource` simulates `POST /api/v1/triage`:
-- **2-second** artificial latency
-- **30%** random failure rate (records marked `failed`, retried on next sync cycle)
-
-## Tech Stack
-
-| Concern | Library |
-|---------|---------|
-| State Management | `flutter_riverpod` |
-| Local Persistence | `hive` + `hive_flutter` |
-| Connectivity | `connectivity_plus` |
-| IDs | `uuid` |
-
-## Getting Started
+## Running it
 
 ```bash
 flutter pub get
 flutter run
 ```
 
-## Running Tests
+## Tests
 
 ```bash
 flutter test
 ```
 
-Unit tests cover:
-- Form validation rules
-- `TriageRecord` serialization and business logic
-- Offline submission (local persistence without network)
-- Sync queue processing, failure handling, and connectivity restoration
-- Mock API delay and failure simulation
+Covers form validation, the repository's save-then-sync logic, and the sync worker itself online upload, offline skip, retry-on-failure, and auto-resume when connectivity comes back. Also a couple of tests just checking the mock API actually delays and actually fails at the rate it's supposed to.
 
-## Project Structure
-
-```
-lib/
-├── core/           # Theme, constants
-├── domain/         # Models, repository interfaces
-├── data/           # Hive, mock API, sync engine
-├── presentation/   # UI, providers, validators
-└── main.dart       # App entry + lifecycle observer
-```
-
-## Form Fields
-
-| Field | Type | Validation |
-|-------|------|------------|
-| Patient Name | String | Required, min 2 chars |
-| Condition Description | String | Required, min 5 chars |
-| Priority Level | Integer 1–5 | Required; P1/P2 hazard-coded |
-| Status | Enum | Pending / In-Transit |
-
-## License
-
-MIT — see [LICENSE](LICENSE).

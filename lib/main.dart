@@ -57,7 +57,7 @@ class _ParamedicTriageAppState extends ConsumerState<ParamedicTriageApp>
     return MaterialApp(
       title: 'Paramedic Triage Intake',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.darkTheme,
+      theme: AppTheme.theme,
       home: const TriageFormScreen(),
     );
   }

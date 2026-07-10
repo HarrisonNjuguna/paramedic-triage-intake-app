@@ -91,152 +91,153 @@ class _TriageFormScreenState extends ConsumerState<TriageFormScreen> {
     final isSubmitting = submitState.isLoading;
 
     return Scaffold(
-      body: SafeArea(
-        child: Column(
-          children: [
-            const ConnectivityBanner(),
-            Expanded(
-              child: CustomScrollView(
-                slivers: [
+      body: Column(
+        children: [
+          SafeArea(
+            bottom: false,
+            child: Container(
+              width: double.infinity,
+              color: AppColors.headerBar,
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'TRIAGE INTAKE',
+                          style: Theme.of(context)
+                              .textTheme
+                              .headlineSmall
+                              ?.copyWith(fontSize: 20),
+                        ),
+                        const SizedBox(height: 2),
+                        const Text(
+                          'Field Paramedic — Rapid Patient Log',
+                          style: TextStyle(color: Colors.white70, fontSize: 12.5),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  const PendingSyncBadge(),
+                ],
+              ),
+            ),
+          ),
+          const ConnectivityBanner(),
+          Expanded(
+            child: CustomScrollView(
+              slivers: [
+                if (_showCriticalBanner)
                   SliverToBoxAdapter(
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                      child: _CriticalAlertBanner(priority: _selectedPriority!),
+                    ),
+                  ),
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+                    child: Form(
+                      key: _formKey,
                       child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Row(
-                            children: [
-                              const Icon(
-                                Icons.local_hospital,
-                                color: AppColors.accentTeal,
-                                size: 32,
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'Triage Intake',
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .headlineSmall
-                                          ?.copyWith(fontWeight: FontWeight.w800),
-                                    ),
-                                    Text(
-                                      'Field Paramedic — Rapid Patient Log',
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .bodyMedium
-                                          ?.copyWith(color: Colors.white54),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const PendingSyncBadge(),
-                            ],
+                          TextFormField(
+                            controller: _patientNameController,
+                            decoration: const InputDecoration(
+                              labelText: 'Patient Name',
+                              prefixIcon: Icon(Icons.person_outline),
+                            ),
+                            textInputAction: TextInputAction.next,
+                            textCapitalization: TextCapitalization.words,
+                            validator: TriageFormValidator.validatePatientName,
                           ),
-                          if (_showCriticalBanner) ...[
-                            const SizedBox(height: 16),
-                            _CriticalAlertBanner(priority: _selectedPriority!),
-                          ],
-                          const SizedBox(height: 20),
+                          const SizedBox(height: 16),
+                          TextFormField(
+                            controller: _conditionController,
+                            decoration: const InputDecoration(
+                              labelText: 'Condition Description',
+                              prefixIcon: Icon(Icons.medical_information_outlined),
+                              alignLabelWithHint: true,
+                            ),
+                            maxLines: 3,
+                            textInputAction: TextInputAction.done,
+                            textCapitalization: TextCapitalization.sentences,
+                            validator: TriageFormValidator.validateCondition,
+                          ),
+                          const SizedBox(height: 22),
+                          PrioritySelector(
+                            selectedPriority: _selectedPriority,
+                            onChanged: _onPriorityChanged,
+                            errorText: _priorityError,
+                          ),
+                          const SizedBox(height: 22),
+                          Text(
+                            'STATUS',
+                            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 0.6,
+                                  fontSize: 13,
+                                ),
+                          ),
+                          const SizedBox(height: 10),
+                          SegmentedButton<TriageStatus>(
+                            segments: TriageStatus.values
+                                .map(
+                                  (status) => ButtonSegment(
+                                    value: status,
+                                    label: Text(status.label),
+                                    icon: Icon(
+                                      status == TriageStatus.pending
+                                          ? Icons.hourglass_top
+                                          : Icons.airport_shuttle,
+                                    ),
+                                  ),
+                                )
+                                .toList(),
+                            selected: {_selectedStatus},
+                            onSelectionChanged: (selection) {
+                              setState(() => _selectedStatus = selection.first);
+                            },
+                          ),
+                          const SizedBox(height: 24),
                         ],
                       ),
                     ),
                   ),
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      child: Form(
-                        key: _formKey,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            TextFormField(
-                              controller: _patientNameController,
-                              decoration: const InputDecoration(
-                                labelText: 'Patient Name',
-                                prefixIcon: Icon(Icons.person_outline),
-                              ),
-                              textInputAction: TextInputAction.next,
-                              textCapitalization: TextCapitalization.words,
-                              validator: TriageFormValidator.validatePatientName,
-                            ),
-                            const SizedBox(height: 16),
-                            TextFormField(
-                              controller: _conditionController,
-                              decoration: const InputDecoration(
-                                labelText: 'Condition Description',
-                                prefixIcon: Icon(Icons.medical_information_outlined),
-                                alignLabelWithHint: true,
-                              ),
-                              maxLines: 3,
-                              textInputAction: TextInputAction.done,
-                              textCapitalization: TextCapitalization.sentences,
-                              validator: TriageFormValidator.validateCondition,
-                            ),
-                            const SizedBox(height: 20),
-                            PrioritySelector(
-                              selectedPriority: _selectedPriority,
-                              onChanged: _onPriorityChanged,
-                              errorText: _priorityError,
-                            ),
-                            const SizedBox(height: 20),
-                            Text(
-                              'Status',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .titleMedium
-                                  ?.copyWith(fontWeight: FontWeight.w600),
-                            ),
-                            const SizedBox(height: 8),
-                            SegmentedButton<TriageStatus>(
-                              segments: TriageStatus.values
-                                  .map(
-                                    (status) => ButtonSegment(
-                                      value: status,
-                                      label: Text(status.label),
-                                      icon: Icon(
-                                        status == TriageStatus.pending
-                                            ? Icons.hourglass_top
-                                            : Icons.airport_shuttle,
-                                      ),
-                                    ),
-                                  )
-                                  .toList(),
-                              selected: {_selectedStatus},
-                              onSelectionChanged: (selection) {
-                                setState(() => _selectedStatus = selection.first);
-                              },
-                            ),
-                            const SizedBox(height: 28),
-                            ElevatedButton(
-                              onPressed: isSubmitting ? null : _handleSubmit,
-                              child: isSubmitting
-                                  ? const SizedBox(
-                                      height: 24,
-                                      width: 24,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2.5,
-                                        color: Colors.white,
-                                      ),
-                                    )
-                                  : const Text('SUBMIT TRIAGE'),
-                            ),
-                            const SizedBox(height: 24),
-                          ],
+                ),
+                const SliverToBoxAdapter(child: _RecentRecordsSection()),
+                const SliverToBoxAdapter(child: SizedBox(height: 16)),
+              ],
+            ),
+          ),
+          SafeArea(
+            top: false,
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+              decoration: const BoxDecoration(
+                color: AppColors.surface,
+                border: Border(top: BorderSide(color: AppColors.borderMuted)),
+              ),
+              child: ElevatedButton(
+                onPressed: isSubmitting ? null : _handleSubmit,
+                child: isSubmitting
+                    ? const SizedBox(
+                        height: 22,
+                        width: 22,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.5,
+                          color: Colors.white,
                         ),
-                      ),
-                    ),
-                  ),
-                  const SliverToBoxAdapter(child: _RecentRecordsSection()),
-                  const SliverToBoxAdapter(child: SizedBox(height: 24)),
-                ],
+                      )
+                    : const Text('LOG PATIENT'),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -256,13 +257,13 @@ class _CriticalAlertBanner extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.2),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color, width: 2),
+        color: color,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: AppColors.borderStrong, width: 1.4),
       ),
       child: Row(
         children: [
-          Icon(Icons.warning_amber_rounded, color: color, size: 28),
+          const Icon(Icons.warning_amber_rounded, color: Colors.white, size: 26),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -270,18 +271,19 @@ class _CriticalAlertBanner extends StatelessWidget {
               children: [
                 Text(
                   AppTheme.priorityLabel(priority),
-                  style: TextStyle(
-                    color: color,
+                  style: const TextStyle(
+                    color: Colors.white,
                     fontWeight: FontWeight.w800,
                     fontSize: 15,
                   ),
                 ),
                 Text(
                   label,
-                  style: TextStyle(
-                    color: color.withValues(alpha: 0.9),
-                    fontWeight: FontWeight.w600,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w700,
                     fontSize: 12,
+                    letterSpacing: 0.3,
                   ),
                 ),
               ],
@@ -313,13 +315,17 @@ class _RecentRecordsSection extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              const Divider(height: 1),
+              const SizedBox(height: 18),
               Text(
-                'Recent Submissions',
+                'RECENT SUBMISSIONS',
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.6,
+                      fontSize: 13,
                     ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 10),
               ...recent.map((record) => _RecordTile(record: record)),
             ],
           ),
@@ -340,33 +346,48 @@ class _RecordTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final priorityColor = AppTheme.priorityColor(record.priorityLevel);
 
-    return Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      color: record.isCritical
-          ? priorityColor.withValues(alpha: 0.08)
-          : const Color(0xFF0F3460),
-      child: ListTile(
-        leading: CircleAvatar(
-          backgroundColor: priorityColor.withValues(alpha: 0.2),
-          child: Text(
-            'P${record.priorityLevel}',
-            style: TextStyle(
-              color: priorityColor,
-              fontWeight: FontWeight.w800,
-              fontSize: 13,
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: AppColors.borderMuted),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: IntrinsicHeight(
+        child: Row(
+          children: [
+            Container(width: 6, color: priorityColor),
+            Expanded(
+              child: ListTile(
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                leading: Text(
+                  'P${record.priorityLevel}',
+                  style: TextStyle(
+                    color: priorityColor,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 16,
+                  ),
+                ),
+                title: Text(
+                  record.patientName,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+                subtitle: Text(
+                  record.conditionDescription,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: AppColors.textSecondary),
+                ),
+                trailing: _SyncIcon(syncState: record.syncState),
+              ),
             ),
-          ),
+          ],
         ),
-        title: Text(
-          record.patientName,
-          style: const TextStyle(fontWeight: FontWeight.w600),
-        ),
-        subtitle: Text(
-          record.conditionDescription,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-        trailing: _SyncIcon(syncState: record.syncState),
       ),
     );
   }
